@@ -5,6 +5,7 @@ import {
   TransactionResult,
 } from '@mysten/sui/transactions';
 import {
+  deriveDynamicFieldID,
   isValidSuiObjectId,
   normalizeStructTag,
   normalizeSuiAddress,
@@ -22,7 +23,6 @@ import {
 import {
   INNER_LST_STATE_ID,
   INNER_LST_TREASURY_CAP,
-  INNER_WALRUS_STAKING_ID,
   Modules,
   PACKAGES,
   SHARED_OBJECTS,
@@ -77,12 +77,35 @@ const assertNotZeroAddress = (address: string) =>
   );
 
 export const getEpochData = async (client: SuiClient): Promise<EpochData> => {
-  const { json } = await getJsonObject(client, INNER_WALRUS_STAKING_ID);
+  const { objectId } = SHARED_OBJECTS.WALRUS_STAKING({ mutable: false });
+  const { json: staking } = await getJsonObject(client, objectId);
+  const version = staking.version;
+  invariant(
+    typeof version === 'string' && /^\d+$/.test(version),
+    'Invalid Walrus staking version'
+  );
 
-  const currentEpoch = Number(pathOr(0, ['value', 'epoch'], json));
-  const epochDurationMs = Number(pathOr(0, ['value', 'epoch_duration'], json));
+  const fieldId = deriveDynamicFieldID(
+    objectId,
+    'u64',
+    bcs.u64().serialize(version).toBytes()
+  );
+  const { json } = await getJsonObject(client, fieldId);
+  const currentEpoch = Number(pathOr(NaN, ['value', 'epoch'], json));
+  const epochDurationMs = Number(
+    pathOr(NaN, ['value', 'epoch_duration'], json)
+  );
   const firstEpochStartTimestamp = Number(
-    pathOr(0, ['value', 'first_epoch_start'], json)
+    pathOr(NaN, ['value', 'first_epoch_start'], json)
+  );
+  invariant(
+    Number.isSafeInteger(currentEpoch) &&
+      currentEpoch >= 0 &&
+      Number.isSafeInteger(epochDurationMs) &&
+      epochDurationMs > 0 &&
+      Number.isSafeInteger(firstEpochStartTimestamp) &&
+      firstEpochStartTimestamp > 0,
+    'Invalid Walrus epoch data'
   );
 
   return {
@@ -515,7 +538,7 @@ export class BlizzardClient {
       module: Modules.Utils,
       function: 'vector_transfer_staked_wal',
       arguments: [
-        sharedObject(tx, SHARED_OBJECTS.WALRUS_STAKING({ mutable: false })),
+        sharedObject(tx, SHARED_OBJECTS.WALRUS_STAKING({ mutable: true })),
         vector,
         tx.pure.address(to),
       ],
