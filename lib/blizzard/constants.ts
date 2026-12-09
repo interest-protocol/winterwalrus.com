@@ -76,7 +76,7 @@ export const PACKAGES = {
     original:
       '0xfdc88f7d7cf30afab2f82e8380d11ee8f70efb90e863d1de8616fae1bb09ea77',
     latest:
-      '0x98da433aa0139512c210597b1c5e3df6cd121d8d77f8652691bb66fadfc8aa1b',
+      '0xa9ac4281c72b0ed3277c08e821ab77eccea7b187f2b402ffa3b33f548d4bbf1e',
   },
   BLIZZARD_UTILS: {
     original:
@@ -132,9 +132,6 @@ export const SHARED_OBJECTS = {
     '525079391'
   ),
 };
-
-export const INNER_WALRUS_STAKING_ID =
-  '0xa1d6719d0447c536a41688d5762449782bed731ac708659d98f9bff668b555b3';
 
 export const INNER_LST_STATE_ID: Record<string, string> = {
   [SHARED_OBJECTS.WWAL_STAKING({ mutable: false }).objectId]:
