@@ -538,7 +538,7 @@ export class BlizzardClient {
       module: Modules.Utils,
       function: 'vector_transfer_staked_wal',
       arguments: [
-        sharedObject(tx, SHARED_OBJECTS.WALRUS_STAKING({ mutable: false })),
+        sharedObject(tx, SHARED_OBJECTS.WALRUS_STAKING({ mutable: true })),
         vector,
         tx.pure.address(to),
       ],

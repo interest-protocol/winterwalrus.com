@@ -58,13 +58,13 @@ export const PACKAGES = {
     original:
       '0x29ba7f7bc53e776f27a6d1289555ded2f407b4b1a799224f06b26addbcd1c33d',
     latest:
-      '0xb07e5d6ea5097a79106a4ce35183c74fd6e2b041a411613701cca20c59154858',
+      '0x916d4cdc3eaa97ae025c1b1f82181b410725d7260a9771dda7f260a5f323d51c',
   },
   BLIZZARD_HOOKS: {
     original:
-      '0x5392d12dd878b680562e9a2773dc83e3158ce8a947c289af7cf39f1de3898fbe',
+      '0x3cd25696f103201c080f9f314603c912eaab18245ab42aab0221c1906471f611',
     latest:
-      '0x5392d12dd878b680562e9a2773dc83e3158ce8a947c289af7cf39f1de3898fbe',
+      '0x3cd25696f103201c080f9f314603c912eaab18245ab42aab0221c1906471f611',
   },
   WAL: {
     original:
@@ -80,9 +80,9 @@ export const PACKAGES = {
   },
   BLIZZARD_UTILS: {
     original:
-      '0xd73b0dc7a65c6ce95c202a9cf22f102363c9d0ae50cc14c872058fd45b296e70',
+      '0x2261714471db3c91556f8805bd0c9c20cbbbc2d013d5938d39aa4c0e6bfec7d8',
     latest:
-      '0xd73b0dc7a65c6ce95c202a9cf22f102363c9d0ae50cc14c872058fd45b296e70',
+      '0x2261714471db3c91556f8805bd0c9c20cbbbc2d013d5938d39aa4c0e6bfec7d8',
   },
 } as const;
 
