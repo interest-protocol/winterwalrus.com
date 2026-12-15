@@ -4,7 +4,7 @@ import { FC } from 'react';
 import unikey from 'unikey';
 
 import { ExternalLinkSVG } from '@/components/svg';
-import useMetadata from '@/hooks/use-metadata';
+import { ASSET_METADATA } from '@/constants';
 
 import { DeFiItemProps } from './defi-item.types';
 import DeFiItemMetric from './defi-item-cell';
@@ -17,7 +17,7 @@ const DeFiItem: FC<DeFiItemProps> = ({
   assets,
   metrics,
 }) => {
-  const { data: metadata } = useMetadata(assets);
+  const metadata = assets.map((type) => ASSET_METADATA[type]);
 
   return (
     <Link href={link} target={link.startsWith('/') ? undefined : '_blank'}>
@@ -60,23 +60,23 @@ const DeFiItem: FC<DeFiItemProps> = ({
             border="1px solid #FFFFFF1A"
           >
             <Div color="#FFFFFF">
-              {metadata ? (
+              {metadata.every(Boolean) ? (
                 <Div display="flex" gap="0.5rem">
                   <Div display="flex">
-                    {assets.map((type, index) => (
+                    {metadata.map(({ type, name, iconUrl }, index) => (
                       <Img
                         key={type}
                         maxWidth="1rem"
                         maxHeight="1rem"
                         borderRadius="50%"
-                        alt={metadata[type].name}
+                        alt={name}
                         ml={index ? '-0.5rem' : '0'}
-                        src={metadata[type].iconUrl}
+                        src={iconUrl}
                       />
                     ))}
                   </Div>
                   <P fontFamily="JetBrains Mono">
-                    {assets.map((type) => metadata[type].symbol).join('-')}
+                    {metadata.map(({ symbol }) => symbol).join('-')}
                   </P>
                 </Div>
               ) : (
