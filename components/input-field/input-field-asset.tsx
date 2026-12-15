@@ -1,11 +1,10 @@
 import { Img, Span } from '@stylin.js/elements';
-import { values } from 'ramda';
 import { FC } from 'react';
 import { FormProvider, useFormContext, useWatch } from 'react-hook-form';
 import Skeleton from 'react-loading-skeleton';
 
 import Motion from '@/components/motion';
-import useMetadata from '@/hooks/use-metadata';
+import { ASSET_METADATA } from '@/constants';
 import { useModal } from '@/hooks/use-modal';
 import { nftTypeFromType } from '@/utils';
 
@@ -21,7 +20,7 @@ const InputFieldAsset: FC<InputFieldAssetProps> = ({
 }) => {
   const form = useFormContext();
   const { setContent } = useModal();
-  const { data: metadata, isLoading } = useMetadata(types);
+  const assets = types.map((type) => ASSET_METADATA[type]).filter(Boolean);
 
   const { control } = form;
 
@@ -32,7 +31,11 @@ const InputFieldAsset: FC<InputFieldAssetProps> = ({
 
   const availableTypes = types.filter((item) => item !== oppositeType);
 
-  if (isLoading || (!metadata?.[type] && !metadata?.[nftType]))
+  const asset =
+    assets.find((item) => item.type === type) ??
+    assets.find((item) => item.type === nftType);
+
+  if (!asset)
     return (
       <Motion
         gap="0.5rem"
@@ -57,7 +60,7 @@ const InputFieldAsset: FC<InputFieldAssetProps> = ({
           name={name}
           redirecting={redirecting}
           oppositeName={oppositeName}
-          assetList={values(metadata)}
+          assetList={assets}
         />
       </FormProvider>,
       { title: 'Select Asset' }
@@ -80,11 +83,11 @@ const InputFieldAsset: FC<InputFieldAssetProps> = ({
         <Img
           width="2rem"
           height="2rem"
-          alt={metadata[type]?.symbol ?? metadata[nftType].symbol}
-          src={metadata[type]?.iconUrl ?? metadata[nftType].iconUrl}
+          alt={asset.symbol}
+          src={asset.iconUrl}
         />
       </Span>
-      {metadata?.[type]?.symbol ?? metadata?.[nftType]?.symbol ?? 'Select Coin'}
+      {asset.symbol}
       {availableTypes.length > 1 && (
         <ChevronDownSVG maxWidth="1rem" width="100%" />
       )}

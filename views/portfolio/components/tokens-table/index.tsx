@@ -3,10 +3,9 @@ import { Div, P } from '@stylin.js/elements';
 import { FC } from 'react';
 import unikey from 'unikey';
 
-import { COIN_TYPES, LST_TYPES } from '@/constants';
+import { ASSET_METADATA, COIN_TYPES, LST_TYPES } from '@/constants';
 import { useAllQuotes } from '@/hooks/use-all-quotes';
 import { useAppState } from '@/hooks/use-app-state';
-import useMetadata from '@/hooks/use-metadata';
 import { useSuiPrice } from '@/hooks/use-sui-price';
 import { useWalPrice } from '@/hooks/use-wal-price';
 import { TYPES } from '@/lib/blizzard';
@@ -27,40 +26,31 @@ interface TokensTableProps {
 
 const TokensTable: FC<TokensTableProps> = ({ name }) => {
   const types = TYPES_SET[name];
-  const { balances } = useAppState();
+  const { balances, loadingCoins } = useAppState();
   const { data: quotes, isLoading: isGettingQuotes } = useAllQuotes();
   const { data: walPrice, isLoading: isGettingWalPrice } = useWalPrice();
   const { data: suiPrice, isLoading: isGettingSuiPrice } = useSuiPrice();
-  const { data: metaData, isLoading: isGettingMetaData } = useMetadata(types);
 
   const coinsPrice = {
     [TYPES.WAL]: walPrice,
     [SUI_TYPE_ARG]: suiPrice,
   };
 
-  const tokens = types.flatMap((type) =>
-    metaData?.[type] && balances[type]
-      ? COIN_TYPES.includes(type)
-        ? {
-            ...metaData[type],
-            balance: FixedPointMath.toNumber(
-              balances[type],
-              metaData[type]?.decimals
-            ),
-            price: coinsPrice[type] ?? 0,
-            value: 0,
-          }
-        : {
-            ...metaData[type],
-            balance: FixedPointMath.toNumber(
-              balances[type],
-              metaData[type].decimals
-            ),
-            price: (quotes?.[type] ?? 0) * (walPrice ?? 0),
-            value: 0,
-          }
-      : []
-  );
+  const tokens = types.flatMap((type) => {
+    const metadata = ASSET_METADATA[type];
+    if (!metadata || !balances[type]) return [];
+
+    return [
+      {
+        ...metadata,
+        balance: FixedPointMath.toNumber(balances[type], metadata.decimals),
+        price: COIN_TYPES.includes(type)
+          ? (coinsPrice[type] ?? 0)
+          : (quotes?.[type] ?? 0) * (walPrice ?? 0),
+        value: 0,
+      },
+    ];
+  });
 
   const [, usdValue] = tokens.reduce(
     ([, usdValue], { price, balance }) => [
@@ -73,7 +63,7 @@ const TokensTable: FC<TokensTableProps> = ({ name }) => {
   const isGettingPrices =
     isGettingQuotes || isGettingWalPrice || isGettingSuiPrice;
 
-  const loading = isGettingQuotes || isGettingWalPrice || isGettingMetaData;
+  const loading = isGettingQuotes || isGettingWalPrice || loadingCoins;
 
   return (
     <Div display="flex" flexDirection="column" gap="1rem">

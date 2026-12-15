@@ -25,17 +25,52 @@ export const NFT_IMAGE = {
   [TYPES.BLIZZARD_STAKE_NFT]: '/blizzard-nft.png',
 } as const;
 
-export const LST_ICON_MAP: Record<string, string> = {
-  [LST_TYPES_MAP.WWAL]: '/wWAL.webp',
-  [LST_TYPES_MAP.PWAL]: '/pWAL.webp',
-  [LST_TYPES_MAP.MWAL]: '/mWal.webp',
-  [LST_TYPES_MAP.NWAL]: '/nWAL.webp',
-  [LST_TYPES_MAP.BREADWAL]: '/breadWal.webp',
-  [LST_TYPES_MAP.UPWAL]: '/upWal.webp',
-  [LST_TYPES_MAP.TRWAL]: '/trWal.webp',
-};
+const lstMetadata = (
+  type: string,
+  name: string,
+  symbol: string,
+  iconUrl: string
+): AssetMetadata => ({
+  type,
+  name,
+  symbol,
+  iconUrl,
+  decimals: 9,
+});
 
 export const ASSET_METADATA: Record<string, AssetMetadata> = {
+  [TYPES.WWAL]: lstMetadata(TYPES.WWAL, '❄️ WINTER WAL', 'wWAL', '/wWAL.webp'),
+  [TYPES.PWAL]: lstMetadata(
+    TYPES.PWAL,
+    'Patara Staked Walrus',
+    'pWAL',
+    '/pWAL.webp'
+  ),
+  [TYPES.MWAL]: lstMetadata(
+    TYPES.MWAL,
+    'Mirai Staked WAL',
+    'mWAL',
+    '/mWal.webp'
+  ),
+  [TYPES.NWAL]: lstMetadata(
+    TYPES.NWAL,
+    'Sui Nigeria Walrus LST',
+    'nWAL',
+    '/nWAL.webp'
+  ),
+  [TYPES.UP_WAL]: lstMetadata(
+    TYPES.UP_WAL,
+    'DoubleUp Staked Walrus',
+    'upWAL',
+    '/upWal.webp'
+  ),
+  [TYPES.BREAD_WAL]: lstMetadata(
+    TYPES.BREAD_WAL,
+    'Bread Walrus',
+    'BreadWal',
+    '/breadWal.webp'
+  ),
+  [TYPES.TR_WAL]: lstMetadata(TYPES.TR_WAL, 'TrWal', 'TrWal', '/trWal.webp'),
   [SUI_TYPE_ARG]: {
     name: 'Sui',
     decimals: 9,
