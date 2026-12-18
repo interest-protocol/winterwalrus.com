@@ -37,3 +37,19 @@ export const msToDate = (ms: number, short: boolean = false) => {
     short ? '' : `${value === 1 ? '' : 's'}`
   }`;
 };
+
+/** "13d 4h", "5h 12m", "8m", "< 1m" — the two largest units, for countdowns. */
+export const formatDuration = (ms: number) => {
+  const totalMinutes = Math.max(0, Math.floor(ms / MINUTE_MS));
+
+  if (totalMinutes < 1) return '< 1m';
+
+  const days = Math.floor(totalMinutes / (DAY_MS / MINUTE_MS));
+  const hours = Math.floor((totalMinutes % (DAY_MS / MINUTE_MS)) / 60);
+  const minutes = totalMinutes % 60;
+
+  if (days) return hours ? `${days}d ${hours}h` : `${days}d`;
+  if (hours) return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
+
+  return `${minutes}m`;
+};

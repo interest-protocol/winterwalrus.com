@@ -168,7 +168,11 @@ export const useStakingAction = (
   };
 
   const onBurn = async () => {
-    if (!isActivated(withdrawEpoch ?? activationEpoch)) return;
+    const canActNow =
+      isActivated(Number(withdrawEpoch ?? activationEpoch)) ||
+      (type === TYPES.STAKED_WAL && state === 'Staked' && !!canWithdrawEarly);
+
+    if (!canActNow) return;
 
     if (type === TYPES.STAKED_WAL) {
       return setContent(

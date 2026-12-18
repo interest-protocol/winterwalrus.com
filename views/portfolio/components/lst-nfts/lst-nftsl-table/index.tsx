@@ -9,6 +9,10 @@ import { ZERO_BIG_NUMBER } from '@/utils';
 
 import PortfolioTabHeader from '../../portfolio-tab-header';
 import LSTNFTsRow from '../lst-nftsl-row';
+import {
+  LST_NFTS_GRID_COLUMNS,
+  LST_NFTS_TABLE_MIN_WIDTH,
+} from '../lst-nftsl-row/lst-nftsl.constants';
 import LSTNFTsCoinsRowLoading from '../lst-nftsl-row/lst-nftsl-row-loading';
 
 const LSTNFTsTable: FC<{ native?: boolean }> = ({ native }) => {
@@ -44,8 +48,8 @@ const LSTNFTsTable: FC<{ native?: boolean }> = ({ native }) => {
         loading={loadingObjects}
       />
       <Div
-        p="1rem"
         bg="#FFFFFF0D"
+        p={['0.5rem', '0.5rem', '1rem']}
         display="flex"
         overflowX="auto"
         border="1px solid"
@@ -57,33 +61,38 @@ const LSTNFTsTable: FC<{ native?: boolean }> = ({ native }) => {
       >
         <Div
           px="1rem"
-          display="grid"
-          minWidth="30rem"
+          columnGap="0.75rem"
           color="#FFFFFF80"
           fontSize="0.875rem"
-          gridTemplateColumns="2fr repeat(4, 1fr)"
+          display={['none', 'none', 'grid']}
+          minWidth={LST_NFTS_TABLE_MIN_WIDTH}
+          gridTemplateColumns={LST_NFTS_GRID_COLUMNS}
         >
-          <Div>
-            <P fontFamily="JetBrains Mono" whiteSpace="nowrap" m={0}>
-              LST
-            </P>
-          </Div>
-          <Div display="flex" justifyContent="center">
-            <P fontFamily="JetBrains Mono" whiteSpace="nowrap" m={0}>
-              Total Staked
-            </P>
-          </Div>
-          <Div display="flex" justifyContent="center">
-            <P fontFamily="JetBrains Mono" whiteSpace="nowrap" m={0}>
-              To Withdraw
-            </P>
-          </Div>
+          {[
+            native ? 'StakedWAL' : 'LST NFT',
+            'Total Staked',
+            'To Withdraw',
+            'Status',
+            'Action',
+          ].map((label, index) => (
+            <Div
+              key={label}
+              display="flex"
+              justifyContent={
+                index === 0 ? 'flex-start' : index === 4 ? 'flex-end' : 'center'
+              }
+            >
+              <P fontFamily="JetBrains Mono" whiteSpace="nowrap" m={0}>
+                {label}
+              </P>
+            </Div>
+          ))}
         </Div>
         <Div
           display="flex"
           flexDirection="column"
           gap="0.5rem"
-          minWidth="30rem"
+          minWidth={LST_NFTS_TABLE_MIN_WIDTH}
         >
           {loadingObjects ? (
             <LSTNFTsCoinsRowLoading />

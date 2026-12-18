@@ -3,9 +3,7 @@ import { Button, Div, Img, P } from '@stylin.js/elements';
 import BigNumber from 'bignumber.js';
 import Link from 'next/link';
 import { FC, useCallback } from 'react';
-import Countdown from 'react-countdown';
 import Skeleton from 'react-loading-skeleton';
-import unikey from 'unikey';
 
 import { ExternalLinkSVG } from '@/components/svg';
 import { ExplorerMode, NFT_IMAGE } from '@/constants';
@@ -18,9 +16,21 @@ import { usePendingRewards } from '@/hooks/use-pending-rewards';
 import { useStakingObject } from '@/hooks/use-staking-object';
 import { TYPES } from '@/lib/blizzard';
 import { FixedPointMath } from '@/lib/entities/fixed-point-math';
+import { formatDuration, formatTokenAmount } from '@/utils';
 import LSTNFTsCoinsRowModal from '@/views/portfolio/components/nft/nft-assets/nft-assets-item/nft-assets-item-modal';
 import { useStakingAction } from '@/views/portfolio/components/nft/nft-assets/staking-assets-item.hooks';
 import StakingAssetsItemLoading from '@/views/portfolio/components/nft/nft-assets/staking-assets-item-loading';
+
+import {
+  LST_NFTS_GRID_AREAS,
+  LST_NFTS_GRID_COLUMNS,
+} from './lst-nftsl.constants';
+
+const STATUS_STYLES = {
+  ready: { bg: '#C484F614', color: '#C484F6' },
+  withdrawing: { bg: '#83F34E14', color: '#83F34E' },
+  default: { bg: '#FFFFFF14', color: '#FFFFFF' },
+};
 
 const LSTNFTsCoinsRow: FC<{ id: string }> = ({ id }) => {
   const { data } = useEpochData();
@@ -52,12 +62,62 @@ const LSTNFTsCoinsRow: FC<{ id: string }> = ({ id }) => {
   const { type, state, objectId, withdrawEpoch, activationEpoch, principal } =
     stakingObject;
 
-  const activation = withdrawEpoch ?? activationEpoch;
+  const isNative = type === TYPES.STAKED_WAL;
+  const isWithdrawing = state === 'Withdrawing';
+  const activation = Number(withdrawEpoch ?? activationEpoch);
 
   const activationTime = data
-    ? (activation - (data.currentEpoch + 1)) * data?.epochDurationMs +
+    ? (activation - (data.currentEpoch + 1)) * data.epochDurationMs +
       data.msUntilNextEpoch
     : 0;
+
+  const activated = isActivated(activation);
+  // Stake that has not activated yet can be pulled out right away.
+  const earlyWithdraw = isNative && state === 'Staked' && !!canWithdrawEarly;
+  const canAct = activated || earlyWithdraw;
+  const timeLeft = formatDuration(activationTime);
+
+  const actionLabel = isNative
+    ? state === 'Staked' && !canWithdrawEarly
+      ? 'Unstake'
+      : 'Withdraw'
+    : loading
+      ? 'Getting...'
+      : 'Get LST';
+
+  const statusLabel =
+    state === 'Ready to Get' || (isWithdrawing && activated)
+      ? 'Ready To Withdraw'
+      : isWithdrawing
+        ? 'Withdrawing'
+        : state === 'Staked' || state === 'staked'
+          ? activated
+            ? 'Staked'
+            : 'Pending'
+          : state;
+
+  const statusHint = !data
+    ? ''
+    : !isNative
+      ? activated
+        ? 'Ready to convert'
+        : `Ready in ${timeLeft}`
+      : isWithdrawing
+        ? activated
+          ? 'Ready to withdraw now'
+          : `Withdrawable in ${timeLeft}`
+        : activated
+          ? 'Earning rewards'
+          : earlyWithdraw
+            ? `Activates in ${timeLeft} · can withdraw now`
+            : `Activates in ${timeLeft}`;
+
+  const statusStyle =
+    statusLabel === 'Ready To Withdraw'
+      ? STATUS_STYLES.ready
+      : statusLabel === 'Withdrawing'
+        ? STATUS_STYLES.withdrawing
+        : STATUS_STYLES.default;
 
   const openModal = () =>
     setContent(
@@ -70,42 +130,44 @@ const LSTNFTsCoinsRow: FC<{ id: string }> = ({ id }) => {
       { title: 'NFT Details' }
     );
 
+  const stakedAmount = principal
+    ? formatTokenAmount(FixedPointMath.toNumber(BigNumber(principal)))
+    : '-';
+
   return (
     <Div
-      key={unikey()}
       display="grid"
       color="#ffffff"
       cursor="pointer"
       border="1px solid"
       alignItems="center"
       onClick={openModal}
-      p={['0.5rem', '1rem']}
       borderColor="#FFFFFF1A"
       borderRadius="0.625rem"
       transition="all 300ms linear"
       nHover={{ borderColor: '#99EFE44D' }}
-      gridTemplateColumns="2fr repeat(4, 1fr)"
+      p={['0.75rem', '0.75rem', '1rem']}
+      columnGap="0.75rem"
+      rowGap={['1rem', '1rem', '0']}
+      gridTemplateAreas={LST_NFTS_GRID_AREAS}
+      gridTemplateColumns={LST_NFTS_GRID_COLUMNS}
     >
-      <Div display="flex" alignItems="center" gap="0.75rem">
-        <Div
-          display="flex"
+      <Div
+        gridArea="id"
+        minWidth="0"
+        display="flex"
+        alignItems="center"
+        gap="0.75rem"
+      >
+        <Img
+          alt={type}
           width="2.5rem"
           height="2.5rem"
-          alignItems="center"
-          position="relative"
+          flexShrink="0"
           borderRadius="0.5rem"
-          justifyContent="center"
-        >
-          <Img
-            alt={type}
-            width="2.5rem"
-            height="2.5rem"
-            position="relative"
-            borderRadius="0.5rem"
-            src={NFT_IMAGE[type]}
-          />
-        </Div>
-        <Div>
+          src={NFT_IMAGE[type]}
+        />
+        <Div minWidth="0">
           <Link
             target="_blank"
             onClick={(e) => e.stopPropagation()}
@@ -115,6 +177,7 @@ const LSTNFTsCoinsRow: FC<{ id: string }> = ({ id }) => {
               gap="0.5rem"
               display="flex"
               fontSize="0.875rem"
+              alignItems="center"
               nHover={{ color: '#99EFE4' }}
             >
               <P fontFamily="JetBrains Mono">
@@ -123,96 +186,102 @@ const LSTNFTsCoinsRow: FC<{ id: string }> = ({ id }) => {
               <ExternalLinkSVG maxWidth="0.85rem" width="100%" />
             </Div>
           </Link>
-          <P fontSize="0.75rem" color="#FFFFFF80">
+          <P
+            fontSize="0.75rem"
+            color="#FFFFFF80"
+            overflow="hidden"
+            whiteSpace="nowrap"
+            textOverflow="ellipsis"
+          >
             {nodeName}
           </P>
         </Div>
       </Div>
-      <Div>
-        <P textAlign="center" fontSize="0.825rem">
-          {principal ? FixedPointMath.toNumber(BigNumber(principal)) : '-'}
+      <Div gridArea="staked" textAlign={['left', 'left', 'center']}>
+        <P
+          fontSize="0.75rem"
+          color="#FFFFFF80"
+          display={['block', 'block', 'none']}
+        >
+          Staked
+        </P>
+        <P fontSize="0.875rem" fontFamily="JetBrains Mono" whiteSpace="nowrap">
+          {stakedAmount}
         </P>
       </Div>
-      <Div>
-        <P textAlign="center" fontSize="0.825rem">
+      <Div gridArea="value" textAlign={['left', 'left', 'center']}>
+        <P
+          fontSize="0.75rem"
+          color="#FFFFFF80"
+          display={['block', 'block', 'none']}
+        >
+          To Withdraw
+        </P>
+        <P fontSize="0.875rem" fontFamily="JetBrains Mono" whiteSpace="nowrap">
           {rewardsLoading ? (
             <Skeleton width="4rem" />
           ) : (
-            FixedPointMath.toNumber(
-              BigNumber(principal).plus(String(pendingRewards ?? 0))
+            formatTokenAmount(
+              FixedPointMath.toNumber(
+                BigNumber(principal).plus(String(pendingRewards ?? 0))
+              )
             )
           )}
         </P>
       </Div>
       <Div
-        p="0.25rem"
-        mx="0.5rem"
-        fontSize="0.85rem"
-        textAlign="center"
-        borderRadius="1rem"
-        whiteSpace="nowrap"
-        background={
-          state === 'Ready to Get'
-            ? '#C484F614'
-            : state === 'Withdrawing'
-              ? '#83F34E14'
-              : '#FFFFFF14'
-        }
-        color={
-          state === 'Ready to Get'
-            ? '#C484F6'
-            : state === 'Withdrawing'
-              ? '#83F34E'
-              : '#FFFFFF'
-        }
+        gridArea="status"
+        display="flex"
+        gap="0.25rem"
+        alignItems={['flex-end', 'flex-end', 'center']}
+        flexDirection="column"
       >
-        <P>
-          {state === 'Ready to Get'
-            ? 'Ready To Withdraw'
-            : state === 'Withdrawing'
-              ? 'Withdrawing'
-              : state === 'staked'
-                ? 'Staked'
-                : state}
+        <P
+          px="0.75rem"
+          py="0.25rem"
+          fontSize="0.8rem"
+          borderRadius="1rem"
+          whiteSpace="nowrap"
+          bg={statusStyle.bg}
+          color={statusStyle.color}
+        >
+          {statusLabel}
+        </P>
+        <P
+          fontSize="0.75rem"
+          color="#FFFFFF80"
+          textAlign={['right', 'right', 'center']}
+        >
+          {statusHint}
         </P>
       </Div>
       <Div
+        gridArea="action"
         display="flex"
-        alignItems="center"
-        gap="1rem"
-        justifyContent="flex-end"
+        justifyContent={['stretch', 'stretch', 'flex-end']}
       >
         <Button
           all="unset"
-          py="0.5rem"
-          width="6.8rem"
+          py="0.75rem"
+          px="1rem"
           color="#000000"
+          fontWeight="500"
           textAlign="center"
+          whiteSpace="nowrap"
           borderRadius="0.5rem"
-          bg={type === TYPES.STAKED_WAL ? '#99EFE4' : '#C484F6'}
-          disabled={loading || !isActivated(activation)}
-          opacity={loading || isActivated(activation) ? 1 : 0.5}
-          cursor={isActivated(activation) ? 'pointer' : 'not-allowed'}
+          boxSizing="border-box"
+          width={['100%', '100%', 'auto']}
+          minWidth={['0', '0', '6.8rem']}
+          disabled={loading || !canAct}
+          bg={isNative ? '#99EFE4' : '#C484F6'}
+          opacity={loading || !canAct ? 0.5 : 1}
+          cursor={canAct ? 'pointer' : 'not-allowed'}
           onClick={(e) => {
             e.stopPropagation();
             onBurn();
           }}
         >
-          {isActivated(activation) ? (
-            type === TYPES.STAKED_WAL ? (
-              state === 'Staked' && !canWithdrawEarly ? (
-                'Unstake'
-              ) : (
-                'Withdraw'
-              )
-            ) : loading ? (
-              'Getting...'
-            ) : (
-              'Get LST'
-            )
-          ) : (
-            <Countdown date={Date.now() + activationTime} />
-          )}
+          {actionLabel}
         </Button>
       </Div>
     </Div>

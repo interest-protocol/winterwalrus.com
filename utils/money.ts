@@ -108,3 +108,9 @@ export const formatDollars = (
   max = 6,
   allowK: boolean = false
 ): string => '$' + formatMoney(money, max, allowK);
+
+/** Token amount with thousands separators and at most `maxDecimals` decimals. */
+export const formatTokenAmount = (value: number, maxDecimals = 4): string =>
+  new Intl.NumberFormat('en-US', {
+    maximumFractionDigits: maxDecimals,
+  }).format(value);
